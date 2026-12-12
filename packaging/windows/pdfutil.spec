@@ -1,8 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller 設定: GUI 版 (PDFUtil.exe) と CLI 版 (pdfutil.exe) を
+# PyInstaller 設定: GUI 版 (pdfutil-gui.exe) と CLI 版 (pdfutil.exe) を
 # 1 つのフォルダ dist/PDFUtil/ にまとめて出力する。
 #
 #   pyinstaller --noconfirm packaging/windows/pdfutil.spec
+#
+# Windows はファイル名の大文字小文字を区別しないので、2 つの exe 名は
+# 大文字小文字以外で区別すること（PDFUtil.exe と pdfutil.exe は衝突する）。
 #
 # tkinterdnd2 の D&D ライブラリは同梱の PyInstaller フックで自動的に取り込まれる。
 
@@ -26,7 +29,7 @@ gui_exe = EXE(
     PYZ(gui_a.pure),
     gui_a.scripts,
     exclude_binaries=True,
-    name="PDFUtil",
+    name="pdfutil-gui",
     console=False,  # GUI なので黒い画面を出さない
     upx=False,
 )

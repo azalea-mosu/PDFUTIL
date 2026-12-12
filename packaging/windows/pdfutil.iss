@@ -9,7 +9,7 @@
 #endif
 
 #define MyAppName "PDF Util"
-#define MyAppExeName "PDFUtil.exe"
+#define MyAppExeName "pdfutil-gui.exe"
 #define SourceDir "..\..\dist\PDFUtil"
 
 [Setup]
