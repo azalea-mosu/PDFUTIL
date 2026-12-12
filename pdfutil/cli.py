@@ -60,7 +60,19 @@ def _split_input_spec(arg: str) -> tuple[str, str | None]:
     return arg, None
 
 
+def _safe_console() -> None:
+    """出力先の文字コードで表せない文字があっても落ちないようにする。
+
+    Windows で出力をリダイレクトすると cp1252 / cp932 などになり、
+    日本語やファイル名の一部が書けず UnicodeEncodeError になるため。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _safe_console()
     args = build_parser().parse_args(argv)
     try:
         if args.command == "merge":

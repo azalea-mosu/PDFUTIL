@@ -126,3 +126,20 @@ def test_collect_pdfs(tmp_path):
     (tmp_path / "img.png").write_bytes(b"")
     got = core.collect_pdfs([single, d, tmp_path / "img.png", tmp_path / "missing.pdf"])
     assert [p.name for p in got] == ["z.pdf", "a.PDF", "B.pdf"]
+
+
+def test_cli_survives_narrow_console_encoding(tmp_path):
+    """出力先が cp1252 でも日本語メッセージで落ちない（Windows でのリダイレクト時）。"""
+    import subprocess
+    import sys
+
+    src = make_pdf(tmp_path / "s.pdf", 2)
+    env = {**__import__("os").environ, "PYTHONIOENCODING": "cp1252"}
+    r = subprocess.run(
+        [sys.executable, "-m", "pdfutil", "info", str(src)],
+        capture_output=True,
+        env=env,
+        cwd=Path(__file__).resolve().parent.parent,
+    )
+    assert r.returncode == 0, r.stderr
+    assert b"2" in r.stdout
