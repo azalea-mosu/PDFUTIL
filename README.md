@@ -3,7 +3,32 @@
 PDF の結合・分割を行う自作ツールです。GUI 版とコマンドライン版があります。
 中身は Python + [pypdf](https://pypi.org/project/pypdf/) だけで、ファイルは外部に送信されません。
 
-## インストール
+## Windows 用インストーラー
+
+[Releases](../../releases) または GitHub Actions の「Windows installer」の成果物から
+`PDFUtil-Setup-<バージョン>.exe` をダウンロードして実行するだけで使えます（Python 不要）。
+
+- 既定では管理者権限なしで自分のユーザーにインストールします（起動時に「すべてのユーザー」も選べます）
+- スタートメニュー登録、デスクトップアイコン（任意）、コマンドライン版 `pdfutil` の PATH 追加（任意）
+- 「設定 → アプリ」からアンインストールできます
+
+> 署名なしの exe なので、初回は SmartScreen の「Windows によって PC が保護されました」が出ることがあります。
+> 「詳細情報」→「実行」で起動できます。
+
+### インストーラーを自分でビルドする
+
+Windows で Python と [Inno Setup 6](https://jrsoftware.org/isinfo.php) を入れてから、リポジトリのトップで:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+```
+
+`dist\installer\PDFUtil-Setup-<バージョン>.exe` ができます。
+
+GitHub では push のたびに自動でビルドされ、`v0.1.0` のようなタグを push するとリリースにインストーラーが添付されます。
+バージョンは `pdfutil/__init__.py` の `__version__` で管理しています。
+
+## インストール（Python から使う場合）
 
 ```bash
 pip install -e .
@@ -70,6 +95,10 @@ pdfutil/
   core.py   結合・分割の本体（CLI と GUI が共通で使う）
   cli.py    コマンドライン版
   gui.py    GUI 版（Tkinter）
+packaging/windows/
+  pdfutil.spec  PyInstaller 設定（exe 化）
+  pdfutil.iss   Inno Setup 設定（インストーラー）
+  build.ps1     上の 2 つをまとめて実行するビルドスクリプト
 tests/      pytest によるテスト
 ```
 
