@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdfutil"
+version = "0.1.0"
+description = "PDF の結合・分割ツール（CLI / GUI）"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["pypdf>=4.0"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+pdfutil = "pdfutil.cli:main"
+
+[project.gui-scripts]
+pdfutil-gui = "pdfutil.gui:main"
+
+[tool.setuptools]
+packages = ["pdfutil"]
