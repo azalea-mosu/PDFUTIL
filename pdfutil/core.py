@@ -60,6 +60,27 @@ def _to_page(text: str, total_pages: int) -> int:
     return page
 
 
+def collect_pdfs(paths: Iterable[str | Path]) -> list[Path]:
+    """ドロップされたパスから PDF ファイルを集める。
+
+    フォルダは直下の PDF をファイル名順に展開し、PDF 以外は無視する。
+    元の並び順は保つ。
+    """
+    found: list[Path] = []
+    for raw in paths:
+        p = Path(raw)
+        if p.is_dir():
+            found.extend(
+                sorted(
+                    (c for c in p.iterdir() if c.is_file() and c.suffix.lower() == ".pdf"),
+                    key=lambda c: c.name.lower(),
+                )
+            )
+        elif p.is_file() and p.suffix.lower() == ".pdf":
+            found.append(p)
+    return found
+
+
 def page_count(path: str | Path) -> int:
     """PDF のページ数を返す。"""
     return len(_open(path).pages)

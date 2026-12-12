@@ -11,7 +11,42 @@ from tkinter import filedialog, messagebox, ttk
 
 from . import core
 
+try:  # ドラッグ＆ドロップ用: pip install tkinterdnd2
+    from tkinterdnd2 import DND_FILES, TkinterDnD
+except ImportError:  # 無ければ D&D なしで動く
+    DND_FILES = None
+    TkinterDnD = None
+
+# create_root() で tkdnd の読み込みに成功したときだけ True になる
+_dnd_ready = False
+
 PDF_TYPES = [("PDF ファイル", "*.pdf"), ("すべてのファイル", "*.*")]
+
+
+def enable_drop(widget: tk.Misc, callback, recursive: bool = False) -> bool:
+    """widget にファイルのドロップを受け付けさせる。
+
+    callback にはドロップされたパスのリストが渡る。
+    recursive=True なら子ウィジェットの上に落としても受け付ける。
+    tkinterdnd2 が使えないときは何もせず False を返す。
+    """
+    if not _dnd_ready:
+        return False
+
+    def on_drop(event):
+        # 空白を含むパスは {C:/My Docs/a.pdf} のように括られて来るので splitlist で分解
+        callback(list(widget.tk.splitlist(event.data)))
+        return event.action
+
+    def register(w: tk.Misc) -> None:
+        w.drop_target_register(DND_FILES)
+        w.dnd_bind("<<Drop>>", on_drop)
+        if recursive:
+            for child in w.winfo_children():
+                register(child)
+
+    register(widget)
+    return True
 
 
 class MergeTab(ttk.Frame):
@@ -47,10 +82,14 @@ class MergeTab(ttk.Frame):
         ]:
             ttk.Button(btns, text=text, command=cmd, width=12).pack(pady=2, fill="x")
 
+        hint = "ヒント: 行をダブルクリックすると使うページを指定できます（例: 1-3,5）"
+        if enable_drop(self.tree, self.add_paths):
+            hint = "PDF やフォルダをここにドラッグ＆ドロップで追加できます。\n" + hint
         ttk.Label(
             self,
-            text="ヒント: 行をダブルクリックすると使うページを指定できます（例: 1-3,5）",
+            text=hint,
             foreground="gray",
+            justify="left",
         ).grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 0))
 
         ttk.Button(self, text="結合して保存...", command=self.run).grid(
@@ -61,7 +100,14 @@ class MergeTab(ttk.Frame):
         self.rowconfigure(0, weight=1)
 
     def add_files(self) -> None:
-        for path in filedialog.askopenfilenames(filetypes=PDF_TYPES):
+        self.add_paths(filedialog.askopenfilenames(filetypes=PDF_TYPES))
+
+    def add_paths(self, paths) -> None:
+        pdfs = core.collect_pdfs(paths)
+        if paths and not pdfs:
+            messagebox.showwarning("追加", "PDF ファイルが見つかりませんでした")
+            return
+        for path in map(str, pdfs):
             try:
                 n = core.page_count(path)
             except Exception as exc:  # 壊れた PDF など
@@ -213,10 +259,24 @@ class SplitTab(ttk.Frame):
         )
         self.columnconfigure(1, weight=1)
 
+        if enable_drop(self, self._on_drop, recursive=True):
+            self.info_var.set("PDF をこの画面にドラッグ＆ドロップしても選べます")
+
     def choose_input(self) -> None:
         path = filedialog.askopenfilename(filetypes=PDF_TYPES)
-        if not path:
+        if path:
+            self.set_input(path)
+
+    def _on_drop(self, paths) -> None:
+        pdfs = core.collect_pdfs(paths)
+        if not pdfs:
+            messagebox.showwarning("分割", "PDF ファイルが見つかりませんでした")
             return
+        if len(pdfs) > 1:
+            messagebox.showinfo("分割", f"複数の PDF がドロップされたので先頭の 1 つを使います:\n{pdfs[0].name}")
+        self.set_input(str(pdfs[0]))
+
+    def set_input(self, path: str) -> None:
         try:
             self.total = core.page_count(path)
         except Exception as exc:
@@ -263,8 +323,21 @@ class SplitTab(ttk.Frame):
         messagebox.showinfo("完了", f"{msg}\n出力先: {outdir}")
 
 
+def create_root() -> tk.Tk:
+    """D&D 対応のメインウィンドウを作る。使えない環境では通常の Tk にする。"""
+    global _dnd_ready
+    if TkinterDnD is not None:
+        try:
+            root = TkinterDnD.Tk()
+            _dnd_ready = True
+            return root
+        except (RuntimeError, tk.TclError):
+            pass  # 未対応プラットフォームなど
+    return tk.Tk()
+
+
 def main() -> None:
-    root = tk.Tk()
+    root = create_root()
     root.title("PDF Util - 結合・分割")
     root.geometry("760x460")
     nb = ttk.Notebook(root)

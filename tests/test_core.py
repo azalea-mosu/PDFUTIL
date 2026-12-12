@@ -114,3 +114,15 @@ def test_split_input_spec():
     assert cli._split_input_spec("a.pdf:1-3") == ("a.pdf", "1-3")
     assert cli._split_input_spec(r"C:\docs\a.pdf") == (r"C:\docs\a.pdf", None)
     assert cli._split_input_spec(r"C:\docs\a.pdf:2,4") == (r"C:\docs\a.pdf", "2,4")
+
+
+def test_collect_pdfs(tmp_path):
+    d = tmp_path / "dir"
+    d.mkdir()
+    make_pdf(d / "B.pdf", 1)
+    make_pdf(d / "a.PDF", 1)
+    (d / "note.txt").write_text("x")
+    single = make_pdf(tmp_path / "z.pdf", 1)
+    (tmp_path / "img.png").write_bytes(b"")
+    got = core.collect_pdfs([single, d, tmp_path / "img.png", tmp_path / "missing.pdf"])
+    assert [p.name for p in got] == ["z.pdf", "a.PDF", "B.pdf"]
