@@ -26,7 +26,7 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 `dist\installer\PDFUtil-Setup-<バージョン>.exe` ができます。
 
 GitHub では push のたびに自動でビルドされ、`v0.1.0` のようなタグを push するとリリースにインストーラーが添付されます。
-バージョンは `pdfutil/__init__.py` の `__version__` で管理しています。
+バージョンは `pdfutil/__init__.py` の `__version__` だけで管理しています（タグ名と一致しないとビルドの最初で止まります）。
 
 ## インストール（Python から使う場合）
 

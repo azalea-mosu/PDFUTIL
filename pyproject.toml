@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pdfutil"
-version = "0.1.0"
+dynamic = ["version"]  # pdfutil/__init__.py の __version__ を使う
 description = "PDF の結合・分割ツール（CLI / GUI）"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -21,3 +21,6 @@ pdfutil-gui = "pdfutil.gui:main"
 
 [tool.setuptools]
 packages = ["pdfutil"]
+
+[tool.setuptools.dynamic]
+version = { attr = "pdfutil.__version__" }
