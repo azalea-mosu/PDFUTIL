@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "PDF の結合・分割ツール（CLI / GUI）"
 readme = "README.md"
 requires-python = ">=3.9"
-dependencies = ["pypdf>=4.0", "tkinterdnd2>=0.4"]
+dependencies = ["pypdf>=4.0", "tkinterdnd2>=0.4", "pypdfium2>=4.20", "Pillow>=9.1"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

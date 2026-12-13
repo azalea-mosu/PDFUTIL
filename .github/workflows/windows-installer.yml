@@ -32,7 +32,10 @@ jobs:
           python -m pip install -e ".[dev]"
           python -m pytest -q
           # GUI が起動でき、ドラッグ＆ドロップのライブラリが読み込めるか確認
-          python -c "from pdfutil import gui; r = gui.create_root(); assert gui._dnd_ready, 'tkdnd not loaded'; gui.MergeTab(r); gui.SplitTab(r); r.destroy(); print('GUI OK')"
+          python -c "from pdfutil import gui; r = gui.create_root(); assert gui._dnd_ready, 'tkdnd not loaded'; r.destroy(); print('DnD OK')"
+          python -c "from pypdf import PdfWriter; w = PdfWriter(); [w.add_blank_page(100, 140) for _ in range(4)]; w.write('selftest.pdf')"
+          python -m pdfutil.gui --self-test selftest.pdf
+          if ($LASTEXITCODE -ne 0) { throw "GUI self-test failed" }
 
       - name: Build installer
         shell: pwsh
@@ -57,6 +60,10 @@ jobs:
 
           $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
           if ($userPath -notlike "*$app*") { throw "PATH was not updated" }
+
+          # 配布版 GUI でプレビュー（PDF 描画ライブラリ）が動くか
+          $t = Start-Process "$app\pdfutil-gui.exe" -ArgumentList "--self-test", "sample.pdf" -Wait -PassThru
+          if ($t.ExitCode -ne 0) { throw "GUI self-test failed (code $($t.ExitCode))" }
 
           # GUI exe が落ちずに起動するか（数秒待って生きていれば OK）
           $p = Start-Process "$app\pdfutil-gui.exe" -PassThru

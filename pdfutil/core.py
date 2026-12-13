@@ -48,6 +48,27 @@ def parse_page_ranges(spec: str, total_pages: int) -> list[list[int]]:
     return groups
 
 
+def format_page_ranges(indices: Iterable[int]) -> str:
+    """0 始まりのページ番号の集まりを "1-3,5" のような文字列にする（重複は除き昇順）。"""
+    pages = sorted({i + 1 for i in indices})
+    parts: list[str] = []
+    i = 0
+    while i < len(pages):
+        j = i
+        while j + 1 < len(pages) and pages[j + 1] == pages[j] + 1:
+            j += 1
+        parts.append(str(pages[i]) if i == j else f"{pages[i]}-{pages[j]}")
+        i = j + 1
+    return ",".join(parts)
+
+
+def groups_every(total_pages: int, n: int) -> list[list[int]]:
+    """n ページごとのグループ（0 始まり）を返す。"""
+    if n < 1:
+        raise ValueError("分割ページ数は 1 以上を指定してください")
+    return [list(range(i, min(i + n, total_pages))) for i in range(0, total_pages, n)]
+
+
 def _to_page(text: str, total_pages: int) -> int:
     try:
         page = int(text)
@@ -135,11 +156,8 @@ def split_every(
     prefix: str | None = None,
 ) -> list[Path]:
     """n ページごとに分割する（n=1 なら 1 ページずつ）。"""
-    if n < 1:
-        raise ValueError("分割ページ数は 1 以上を指定してください")
     reader = _open(input_path)
-    total = len(reader.pages)
-    groups = [list(range(i, min(i + n, total))) for i in range(0, total, n)]
+    groups = groups_every(len(reader.pages), n)
     return _write_groups(reader, groups, input_path, output_dir, prefix)
 
 

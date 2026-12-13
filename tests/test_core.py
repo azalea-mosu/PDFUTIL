@@ -143,3 +143,63 @@ def test_cli_survives_narrow_console_encoding(tmp_path):
     )
     assert r.returncode == 0, r.stderr
     assert b"2" in r.stdout
+
+
+# ---- ページ範囲の書き出し / プレビュー
+
+
+@pytest.mark.parametrize(
+    "indices,expected",
+    [([], ""), ([0], "1"), ([0, 1, 2, 4], "1-3,5"), ([4, 0, 2, 1, 1], "1-3,5"), ([0, 2, 4], "1,3,5")],
+)
+def test_format_page_ranges(indices, expected):
+    assert core.format_page_ranges(indices) == expected
+
+
+def test_format_parse_roundtrip():
+    idx = [0, 1, 2, 6, 8, 9]
+    spec = core.format_page_ranges(idx)
+    assert sorted(i for g in core.parse_page_ranges(spec, 10) for i in g) == idx
+
+
+def test_groups_every():
+    assert core.groups_every(5, 2) == [[0, 1], [2, 3], [4]]
+    with pytest.raises(ValueError):
+        core.groups_every(5, 0)
+
+
+def test_render_thumbnail(tmp_path):
+    from pdfutil import preview
+
+    w = PdfWriter()
+    w.add_blank_page(width=200, height=400)
+    w.add_blank_page(width=400, height=200)
+    src = tmp_path / "p.pdf"
+    with src.open("wb") as f:
+        w.write(f)
+
+    r = preview.PdfRenderer()
+    assert r.page_count(src) == 2
+    portrait = r.render(src, 0, 100)
+    landscape = r.render(src, 1, 100)
+    assert portrait.size == (50, 100)
+    assert landscape.size == (100, 50)
+    assert preview.dimmed(portrait).size == portrait.size
+
+    # ファイルを掴みっぱなしにしない（上書きでき、更新後は開き直す）
+    w2 = PdfWriter()
+    for _ in range(3):
+        w2.add_blank_page(width=100, height=100)
+    with src.open("wb") as f:
+        w2.write(f)
+    assert r.page_count(src) == 3
+    r.close()
+
+
+def test_render_broken_pdf(tmp_path):
+    from pdfutil import preview
+
+    bad = tmp_path / "bad.pdf"
+    bad.write_bytes(b"not a pdf")
+    with pytest.raises(preview.PreviewError):
+        preview.PdfRenderer().page_count(bad)
